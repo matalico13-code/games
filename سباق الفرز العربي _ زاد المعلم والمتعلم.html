@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>سباق الفرز العربي | زاد المعلم والمتعلم</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-1: #4f46e5;
+      --bg-2: #6366f1;
+      --bg-3: #818cf8;
+      --surface: #fffdf7;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --good: #10b981;
+      --bad: #ef4444;
+      --gold: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(160deg, #312e81 0%, #4338ca 50%, #6366f1 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+
+    .game-shell {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 860px;
+      background: linear-gradient(180deg, #eef2ff 0%, #e0e7ff 52%, #f8fafc 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 64px rgba(15, 23, 42, 0.4);
+    }
+
+    @media (min-width: 520px) {
+      .game-shell {
+        border-radius: 28px;
+        height: 92vh;
+        border: 4px solid rgba(255, 255, 255, 0.78);
+      }
+    }
+
+    /* HUD */
+    .hud {
+      padding: 12px 14px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .pill {
+      background: #ffffff;
+      border-radius: 999px;
+      padding: 5px 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 800;
+      font-size: 14.5px;
+      color: var(--ink);
+      box-shadow: 0 4px 12px rgba(30, 41, 59, 0.1);
+      border: 2px solid rgba(226, 232, 240, 0.9);
+    }
+
+    .score-pill {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .timer-pill {
+      background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+      border-color: #a5b4fc;
+      color: #3730a3;
+      min-width: 68px;
+      justify-content: center;
+    }
+
+    .timer-pill.urgent {
+      background: #fee2e2;
+      border-color: #f87171;
+      color: #b91c1c;
+      animation: pulse 0.55s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+
+    .sound-btn {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 17px;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 9px;
+      background: #cbd5e1;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4f46e5 0%, #10b981 100%);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .mode-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2px;
+    }
+
+    .mode-chip {
+      background: #1e293b;
+      color: #fde047;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .streak-chip {
+      font-size: 13px;
+      font-weight: 800;
+      color: #c2410c;
+      background: #ffedd5;
+      border: 1.5px solid #fdba74;
+      padding: 3px 10px;
+      border-radius: 999px;
+      opacity: 0;
+      transform: scale(0.85);
+      transition: all 0.2s ease;
+    }
+
+    .streak-chip.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Arena */
+    .arena {
+      position: relative;
+      flex: 1;
+      margin: 4px 14px 8px;
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.9) 0%, transparent 45%),
+        radial-gradient(circle at 80% 30%, rgba(199, 210, 254, 0.55) 0%, transparent 50%),
+        linear-gradient(180deg, #f8fafc 0%, #e0e7ff 100%);
+      border: 3px solid #ffffff;
+      box-shadow: inset 0 6px 20px rgba(79, 70, 229, 0.1), 0 8px 20px rgba(30, 41, 59, 0.08);
+      overflow: hidden;
+    }
+
+    .lane-lines {
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 32.5%,
+        rgba(99, 102, 241, 0.08) 33%,
+        rgba(99, 102, 241, 0.08) 33.4%
+      );
+      pointer-events: none;
+    }
+
+    .danger-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 12px;
+      background: repeating-linear-gradient(
+        -45deg,
+        #ef4444,
+        #ef4444 12px,
+        #fca5a5 12px,
+        #fca5a5 24px
+      );
+      opacity: 0.75;
+    }
+
+    .word-card {
+      position: absolute;
+      left: 50%;
+      top: 12px;
+      transform: translate(-50%, 0);
+      min-width: 210px;
+      max-width: 88%;
+      background: #ffffff;
+      border: 4px solid #4f46e5;
+      border-radius: 22px;
+      padding: 16px 24px;
+      text-align: center;
+      box-shadow: 0 14px 30px rgba(30, 41, 59, 0.18), 0 6px 0 #3730a3;
+      cursor: grab;
+      z-index: 5;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      touch-action: none;
+    }
+
+    .word-card:active {
+      cursor: grabbing;
+    }
+
+    .word-card .word-text {
+      font-size: 38px;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.25;
+      letter-spacing: 0.5px;
+    }
+
+    .word-card .word-text .blank-slot {
+      display: inline-block;
+      min-width: 30px;
+      padding: 0 6px;
+      margin-right: 2px;
+      border-radius: 10px;
+      background: #fef3c7;
+      border: 2px dashed #f59e0b;
+      color: #d97706;
+      font-size: 32px;
+    }
+
+    .word-card .word-hint {
+      font-size: 13px;
+      font-weight: 700;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .word-card.correct-flash {
+      background: #ecfdf5;
+      border-color: #10b981;
+      box-shadow: 0 14px 30px rgba(16, 185, 129, 0.35), 0 6px 0 #059669;
+    }
+
+    .word-card.wrong-flash {
+      background: #fef2f2;
+      border-color: #ef4444;
+      box-shadow: 0 14px 30px rgba(239, 68, 68, 0.35), 0 6px 0 #b91c1c;
+    }
+
+    .feedback-pop {
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      transform: translate(-50%, -50%);
+      font-size: 26px;
+      font-weight: 900;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.16);
+      z-index: 8;
+      pointer-events: none;
+      animation: floatUp 0.72s ease forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.8); }
+      20% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+      100% { opacity: 0; transform: translate(-50%, -140%) scale(0.95); }
+    }
+
+    /* Crates (Sorting Buttons) */
+    .crates-area {
+      padding: 4px 14px 16px;
+      display: grid;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .crates-area.cols-2 {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .crates-area.cols-3 {
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    .crates-area.cols-4 {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .crate-btn {
+      border: none;
+      border-radius: 20px;
+      padding: 14px 8px 12px;
+      font-family: inherit;
+      color: #ffffff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    }
+
+    .crate-btn:active {
+      transform: translateY(4px);
+    }
+
+    .crate-btn .crate-badge {
+      font-size: 24px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .crate-btn .crate-label {
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .crate-btn .crate-sub {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.9;
+    }
+
+    .crate-blue {
+      background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+      box-shadow: 0 5px 0 #0369a1, 0 10px 18px rgba(2, 132, 199, 0.28);
+    }
+    .crate-blue:active { box-shadow: 0 1px 0 #0369a1; }
+
+    .crate-amber {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      box-shadow: 0 5px 0 #b45309, 0 10px 18px rgba(217, 119, 6, 0.28);
+    }
+    .crate-amber:active { box-shadow: 0 1px 0 #b45309; }
+
+    .crate-green {
+      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      box-shadow: 0 5px 0 #047857, 0 10px 18px rgba(5, 150, 105, 0.28);
+    }
+    .crate-green:active { box-shadow: 0 1px 0 #047857; }
+
+    .crate-purple {
+      background: linear-gradient(180deg, #8b5cf6 0%, #7c3aed 100%);
+      box-shadow: 0 5px 0 #5b21b6, 0 10px 18px rgba(124, 58, 237, 0.28);
+    }
+    .crate-purple:active { box-shadow: 0 1px 0 #5b21b6; }
+
+    .crate-pink {
+      background: linear-gradient(180deg, #ec4899 0%, #db2777 100%);
+      box-shadow: 0 5px 0 #9d174d, 0 10px 18px rgba(219, 39, 119, 0.28);
+    }
+    .crate-pink:active { box-shadow: 0 1px 0 #9d174d; }
+
+    .shake {
+      animation: shakeAnim 0.28s ease;
+    }
+
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    /* Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 30;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 395px;
+      background: #ffffff;
+      border-radius: 26px;
+      padding: 22px 18px 20px;
+      text-align: center;
+      box-shadow: 0 24px 55px rgba(15, 23, 42, 0.35);
+      border: 3px solid #e0e7ff;
+      animation: popIn 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.86); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .brand-tag {
+      display: inline-block;
+      background: #e0e7ff;
+      color: #3730a3;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .card h1 {
+      margin: 4px 0 6px;
+      font-size: 25px;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+
+    .subtitle {
+      margin: 0 0 14px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .mode-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 16px;
+    }
+
+    .mode-btn {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 11px 14px;
+      cursor: pointer;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: right;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn .m-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mode-btn .m-title {
+      font-size: 16px;
+      font-weight: 900;
+      color: #0f172a;
+    }
+
+    .mode-btn .m-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    .mode-btn .m-icon {
+      font-size: 24px;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+      border-color: #4f46e5;
+      box-shadow: 0 6px 14px rgba(79, 70, 229, 0.18);
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 18px;
+      padding: 13px 20px;
+      font-family: inherit;
+      font-size: 19px;
+      font-weight: 900;
+      color: #ffffff;
+      background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+      box-shadow: 0 6px 0 #312e81, 0 12px 24px rgba(79, 70, 229, 0.3);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .btn-primary:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #312e81;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      margin-top: 10px;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      color: #334155;
+      background: #f8fafc;
+      cursor: pointer;
+    }
+
+    .rules-note {
+      margin-top: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #475569;
+      background: #f1f5f9;
+      padding: 8px 10px;
+      border-radius: 12px;
+      line-height: 1.5;
+    }
+
+    .stars {
+      font-size: 38px;
+      margin: 4px 0 8px;
+      letter-spacing: 6px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0 12px;
+    }
+
+    .stat-box {
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 10px 8px;
+    }
+
+    .stat-box.gold {
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 900;
+      color: #0f172a;
+      margin-top: 2px;
+    }
+
+    .stat-box.gold .stat-value {
+      color: #b45309;
+    }
+
+    .screenshot-tip {
+      font-size: 13px;
+      font-weight: 800;
+      color: #3730a3;
+      background: #eef2ff;
+      border: 2px dashed #6366f1;
+      border-radius: 14px;
+      padding: 9px 10px;
+      margin-bottom: 14px;
+    }
+
+    .mistakes-box {
+      text-align: right;
+      background: #fef2f2;
+      border: 1.5px solid #fecaca;
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #991b1b;
+    }
+
+    .mistakes-box.hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell" id="gameShell">
+    <!-- HUD -->
+    <div class="hud">
+      <div class="hud-top">
+        <div class="pill score-pill">
+          <span>🏆</span>
+          <span id="scoreText">0 / 100</span>
+        </div>
+        <div class="pill timer-pill" id="timerPill">
+          <span>⏱️</span>
+          <span id="timerText">45</span>
+        </div>
+        <div class="pill" id="heartsText">❤️❤️❤️</div>
+        <button class="pill sound-btn" id="soundBtn" type="button" title="تشغيل أو كتم الصوت">🔊</button>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div class="mode-banner">
+        <span class="mode-chip" id="modeChip">تحدي التاء (ة / ت)</span>
+        <span class="streak-chip" id="streakChip">🔥 سلسلة ×3</span>
+      </div>
+    </div>
+
+    <!-- Falling Arena -->
+    <div class="arena" id="arena">
+      <div class="lane-lines"></div>
+      <div class="word-card" id="wordCard" style="display: none;">
+        <div class="word-text" id="wordText">مَدْرَسَــ</div>
+        <div class="word-hint" id="wordHint">اضغط الصندوق الصحيح قبل الوصول للخط الأحمر!</div>
+      </div>
+      <div class="danger-line"></div>
+    </div>
+
+    <!-- Sorting Crates -->
+    <div class="crates-area cols-2" id="cratesArea"></div>
+
+    <!-- Start Overlay -->
+    <div class="overlay" id="startOverlay">
+      <div class="card">
+        <div class="brand-tag">صفحة زاد المعلم والمتعلم</div>
+        <h1>⚡ سباق الفرز العربي</h1>
+        <p class="subtitle">اصطد الكلمة وضعها في الصندوق الصحيح قبل أن تصل للأسفل!</p>
+
+        <div class="mode-list">
+          <button type="button" class="mode-btn active" data-mode="ta">
+            <div class="m-info">
+              <span class="m-title">التاء المربوطة والمفتوحة (ة / ت)</span>
+              <span class="m-sub">أكمل آخر الكلمة بسرعة • 2 - 5 ابتدائي</span>
+            </div>
+            <span class="m-icon">✍️</span>
+          </button>
+
+          <button type="button" class="mode-btn" data-mode="tense">
+            <div class="m-info">
+              <span class="m-title">أزمنة الفعل (ماضٍ / مضارع / أمر)</span>
+              <span class="m-sub">صنّف الفعل في زمنه الصحيح • 3 - 5 ابتدائي</span>
+            </div>
+            <span class="m-icon">⏳</span>
+          </button>
+
+          <button type="button" class="mode-btn" data-mode="pronoun">
+            <div class="m-info">
+              <span class="m-title">تصريف الأفعال مع الضمائر</span>
+              <span class="m-sub">أنا • نحن • هو • هي • 2 - 4 ابتدائي</span>
+            </div>
+            <span class="m-icon">🧑‍🎓</span>
+          </button>
+        </div>
+
+        <button type="button" class="btn-primary" id="startBtn">ابدأ التحدي الآن! 🚀</button>
+        <div class="rules-note">
+          🎯 فرز صحيح: +10 نقاط (وتزداد السرعة تدريجياً!)<br />
+          ❌ خطأ أو وصول الكلمة للخط الأحمر: خسارة قلب ❤️
+        </div>
+      </div>
+    </div>
+
+    <!-- End Overlay -->
+    <div class="overlay hidden" id="endOverlay">
+      <div class="card">
+        <div class="brand-tag">زاد المعلم والمتعلم • نتيجة التحدي</div>
+        <h1 id="endTitle">ممتاز يا بطل! 🏆</h1>
+        <div class="stars" id="endStars">⭐⭐⭐</div>
+        <p class="subtitle" id="endSubtitle">التاء المربوطة والمفتوحة</p>
+
+        <div class="stats-grid">
+          <div class="stat-box gold">
+            <div class="stat-label">نقاطك</div>
+            <div class="stat-value" id="finalScore">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">أعلى نتيجة</div>
+            <div class="stat-value" id="bestScore">0</div>
+          </div>
+        </div>
+
+        <div class="mistakes-box hidden" id="mistakesBox"></div>
+
+        <div class="screenshot-tip">
+          📸 التقط صورة للشاشة وشاركها في تعليقات الفيسبوك!
+        </div>
+
+        <button type="button" class="btn-primary" id="replayBtn">العب مرة أخرى 🔄</button>
+        <button type="button" class="btn-secondary" id="changeModeBtn">تغيير التحدي 🎯</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const scoreText = document.getElementById('scoreText');
+      const timerText = document.getElementById('timerText');
+      const timerPill = document.getElementById('timerPill');
+      const heartsText = document.getElementById('heartsText');
+      const progressBar = document.getElementById('progressBar');
+      const modeChip = document.getElementById('modeChip');
+      const streakChip = document.getElementById('streakChip');
+      const soundBtn = document.getElementById('soundBtn');
+
+      const arena = document.getElementById('arena');
+      const wordCard = document.getElementById('wordCard');
+      const wordText = document.getElementById('wordText');
+      const wordHint = document.getElementById('wordHint');
+      const cratesArea = document.getElementById('cratesArea');
+
+      const startOverlay = document.getElementById('startOverlay');
+      const endOverlay = document.getElementById('endOverlay');
+      const startBtn = document.getElementById('startBtn');
+      const replayBtn = document.getElementById('replayBtn');
+      const changeModeBtn = document.getElementById('changeModeBtn');
+      const modeButtons = Array.from(document.querySelectorAll('.mode-btn'));
+
+      const endTitle = document.getElementById('endTitle');
+      const endStars = document.getElementById('endStars');
+      const endSubtitle = document.getElementById('endSubtitle');
+      const finalScoreEl = document.getElementById('finalScore');
+      const bestScoreEl = document.getElementById('bestScore');
+      const mistakesBox = document.getElementById('mistakesBox');
+
+      const GOAL_SCORE = 100;
+      const ROUND_SECONDS = 45;
+      const MAX_HEARTS = 3;
+
+      const MODES = {
+        ta: {
+          title: 'تحدي التاء (ة / ت)',
+          hint: 'اختر التاء المناسبة لآخر الكلمة',
+          colsClass: 'cols-2',
+          crates: [
+            { id: 'marbuta', badge: 'ة / ـة', label: 'تاء مربوطة', sub: 'اسم مفرد مؤنث', cls: 'crate-amber' },
+            { id: 'maftuha', badge: 'ت / ـت', label: 'تاء مفتوحة', sub: 'فعل / جمع مؤنث / ساكن ما قبلها', cls: 'crate-blue' }
+          ],
+          items: [
+            { stem: 'مَدْرَسَ', full: 'مَدْرَسَة', ans: 'marbuta', isTa: true },
+            { stem: 'مُعَلِّمَ', full: 'مُعَلِّمَة', ans: 'marbuta', isTa: true },
+            { stem: 'شَجَرَ', full: 'شَجَرَة', ans: 'marbuta', isTa: true },
+            { stem: 'حَدِيقَ', full: 'حَدِيقَة', ans: 'marbuta', isTa: true },
+            { stem: 'سَيَّارَ', full: 'سَيَّارَة', ans: 'marbuta', isTa: true },
+            { stem: 'طَاوِلَ', full: 'طَاوِلَة', ans: 'marbuta', isTa: true },
+            { stem: 'مَكْتَبَ', full: 'مَكْتَبَة', ans: 'marbuta', isTa: true },
+            { stem: 'كُرَ', full: 'كُرَة', ans: 'marbuta', isTa: true },
+            { stem: 'سَبُّورَ', full: 'سَبُّورَة', ans: 'marbuta', isTa: true },
+            { stem: 'فَرَاشَ', full: 'فَرَاشَة', ans: 'marbuta', isTa: true },
+            { stem: 'زَهْرَ', full: 'زَهْرَة', ans: 'marbuta', isTa: true },
+            { stem: 'حَقِيبَ', full: 'حَقِيبَة', ans: 'marbuta', isTa: true },
+            { stem: 'سَاعَ', full: 'سَاعَة', ans: 'marbuta', isTa: true },
+            { stem: 'غُرْفَ', full: 'غُرْفَة', ans: 'marbuta', isTa: true },
+            { stem: 'لُعْبَ', full: 'لُعْبَة', ans: 'marbuta', isTa: true },
+            { stem: 'مَدِينَ', full: 'مَدِينَة', ans: 'marbuta', isTa: true },
+            { stem: 'صُورَ', full: 'صُورَة', ans: 'marbuta', isTa: true },
+            { stem: 'بَيْ', full: 'بَيْت', ans: 'maftuha', isTa: true },
+            { stem: 'بِنْ', full: 'بِنْت', ans: 'maftuha', isTa: true },
+            { stem: 'وَقْ', full: 'وَقْت', ans: 'maftuha', isTa: true },
+            { stem: 'صَوْ', full: 'صَوْت', ans: 'maftuha', isTa: true },
+            { stem: 'زَيْ', full: 'زَيْت', ans: 'maftuha', isTa: true },
+            { stem: 'كَتَبَ', full: 'كَتَبَتْ', ans: 'maftuha', isTa: true },
+            { stem: 'لَعِبَ', full: 'لَعِبَتْ', ans: 'maftuha', isTa: true },
+            { stem: 'ذَهَبَ', full: 'ذَهَبَتْ', ans: 'maftuha', isTa: true },
+            { stem: 'سَمِعَ', full: 'سَمِعَتْ', ans: 'maftuha', isTa: true },
+            { stem: 'رَسَمَ', full: 'رَسَمَتْ', ans: 'maftuha', isTa: true },
+            { stem: 'خَرَجَ', full: 'خَرَجَتْ', ans: 'maftuha', isTa: true },
+            { stem: 'مُعَلِّمَا', full: 'مُعَلِّمَات', ans: 'maftuha', isTa: true },
+            { stem: 'تِلْمِيذَا', full: 'تِلْمِيذَات', ans: 'maftuha', isTa: true },
+            { stem: 'طَبِيبَا', full: 'طَبِيبَات', ans: 'maftuha', isTa: true },
+            { stem: 'فَرَاشَا', full: 'فَرَاشَات', ans: 'maftuha', isTa: true },
+            { stem: 'بَنَا', full: 'بَنَات', ans: 'maftuha', isTa: true },
+            { stem: 'حُو', full: 'حُوت', ans: 'maftuha', isTa: true },
+            { stem: 'تُو', full: 'تُوت', ans: 'maftuha', isTa: true }
+          ]
+        },
+        tense: {
+          title: 'أزمنة الفعل',
+          hint: 'هل الفعل في الماضي أم المضارع أم الأمر؟',
+          colsClass: 'cols-3',
+          crates: [
+            { id: 'past', badge: '⏪', label: 'ماضٍ', sub: 'حدث وانتهى', cls: 'crate-amber' },
+            { id: 'present', badge: '🔄', label: 'مضارع', sub: 'يحدث الآن', cls: 'crate-green' },
+            { id: 'imp', badge: '⏩', label: 'أمر', sub: 'طلب القيام به', cls: 'crate-purple' }
+          ],
+          items: [
+            { text: 'كَتَبَ', full: 'كَتَبَ (ماضٍ)', ans: 'past' },
+            { text: 'لَعِبَ', full: 'لَعِبَ (ماضٍ)', ans: 'past' },
+            { text: 'ذَهَبَ', full: 'ذَهَبَ (ماضٍ)', ans: 'past' },
+            { text: 'قَرَأَ', full: 'قَرَأَ (ماضٍ)', ans: 'past' },
+            { text: 'رَسَمَ', full: 'رَسَمَ (ماضٍ)', ans: 'past' },
+            { text: 'فَهِمَ', full: 'فَهِمَ (ماضٍ)', ans: 'past' },
+            { text: 'سَمِعَ', full: 'سَمِعَ (ماضٍ)', ans: 'past' },
+            { text: 'شَرِبَ', full: 'شَرِبَ (ماضٍ)', ans: 'past' },
+            { text: 'دَخَلَ', full: 'دَخَلَ (ماضٍ)', ans: 'past' },
+            { text: 'خَرَجَ', full: 'خَرَجَ (ماضٍ)', ans: 'past' },
+            { text: 'سَافَرَ', full: 'سَافَرَ (ماضٍ)', ans: 'past' },
+            { text: 'يَكْتُبُ', full: 'يَكْتُبُ (مضارع)', ans: 'present' },
+            { text: 'يَلْعَبُ', full: 'يَلْعَبُ (مضارع)', ans: 'present' },
+            { text: 'يَذْهَبُ', full: 'يَذْهَبُ (مضارع)', ans: 'present' },
+            { text: 'تَقْرَأُ', full: 'تَقْرَأُ (مضارع)', ans: 'present' },
+            { text: 'نَرْسُمُ', full: 'نَرْسُمُ (مضارع)', ans: 'present' },
+            { text: 'يَفْهَمُ', full: 'يَفْهَمُ (مضارع)', ans: 'present' },
+            { text: 'أَسْمَعُ', full: 'أَسْمَعُ (مضارع)', ans: 'present' },
+            { text: 'تَشْرَبُ', full: 'تَشْرَبُ (مضارع)', ans: 'present' },
+            { text: 'نَدْخُلُ', full: 'نَدْخُلُ (مضارع)', ans: 'present' },
+            { text: 'يَخْرُجُ', full: 'يَخْرُجُ (مضارع)', ans: 'present' },
+            { text: 'نُسَافِرُ', full: 'نُسَافِرُ (مضارع)', ans: 'present' },
+            { text: 'اُكْتُبْ', full: 'اُكْتُبْ (أمر)', ans: 'imp' },
+            { text: 'اِلْعَبْ', full: 'اِلْعَبْ (أمر)', ans: 'imp' },
+            { text: 'اِذْهَبْ', full: 'اِذْهَبْ (أمر)', ans: 'imp' },
+            { text: 'اِقْرَأْ', full: 'اِقْرَأْ (أمر)', ans: 'imp' },
+            { text: 'اُرْسُمْ', full: 'اُرْسُمْ (أمر)', ans: 'imp' },
+            { text: 'اِفْهَمْ', full: 'اِفْهَمْ (أمر)', ans: 'imp' },
+            { text: 'اِسْمَعْ', full: 'اِسْمَعْ (أمر)', ans: 'imp' },
+            { text: 'اِشْرَبْ', full: 'اِشْرَبْ (أمر)', ans: 'imp' },
+            { text: 'اُدْخُلْ', full: 'اُدْخُلْ (أمر)', ans: 'imp' },
+            { text: 'اُخْرُجْ', full: 'اُخْرُجْ (أمر)', ans: 'imp' },
+            { text: 'سَافِرْ', full: 'سَافِرْ (أمر)', ans: 'imp' }
+          ]
+        },
+        pronoun: {
+          title: 'تصريف الفعل المضارع',
+          hint: 'أي ضمير يناسب هذا الفعل؟',
+          colsClass: 'cols-4',
+          crates: [
+            { id: 'ana', badge: '🙋', label: 'أَنَا', sub: 'يبدأ بـ أَ', cls: 'crate-blue' },
+            { id: 'nahnu', badge: '👨‍👩‍👧‍👦', label: 'نَحْنُ', sub: 'يبدأ بـ نَ', cls: 'crate-green' },
+            { id: 'huwa', badge: '👦', label: 'هُوَ', sub: 'يبدأ بـ يَ', cls: 'crate-amber' },
+            { id: 'hiya', badge: '👧', label: 'هِيَ', sub: 'يبدأ بـ تَ', cls: 'crate-pink' }
+          ],
+          items: [
+            { text: 'أَكْتُبُ', full: 'أَنَا أَكْتُبُ', ans: 'ana' },
+            { text: 'أَرْسُمُ', full: 'أَنَا أَرْسُمُ', ans: 'ana' },
+            { text: 'أَقْرَأُ', full: 'أَنَا أَقْرَأُ', ans: 'ana' },
+            { text: 'أَلْعَبُ', full: 'أَنَا أَلْعَبُ', ans: 'ana' },
+            { text: 'أَسْمَعُ', full: 'أَنَا أَسْمَعُ', ans: 'ana' },
+            { text: 'أَفْهَمُ', full: 'أَنَا أَفْهَمُ', ans: 'ana' },
+            { text: 'أَدْرُسُ', full: 'أَنَا أَدْرُسُ', ans: 'ana' },
+            { text: 'نَكْتُبُ', full: 'نَحْنُ نَكْتُبُ', ans: 'nahnu' },
+            { text: 'نَرْسُمُ', full: 'نَحْنُ نَرْسُمُ', ans: 'nahnu' },
+            { text: 'نَقْرَأُ', full: 'نَحْنُ نَقْرَأُ', ans: 'nahnu' },
+            { text: 'نَلْعَبُ', full: 'نَحْنُ نَلْعَبُ', ans: 'nahnu' },
+            { text: 'نَسْمَعُ', full: 'نَحْنُ نَسْمَعُ', ans: 'nahnu' },
+            { text: 'نَفْهَمُ', full: 'نَحْنُ نَفْهَمُ', ans: 'nahnu' },
+            { text: 'نَدْرُسُ', full: 'نَحْنُ نَدْرُسُ', ans: 'nahnu' },
+            { text: 'يَكْتُبُ', full: 'هُوَ يَكْتُبُ', ans: 'huwa' },
+            { text: 'يَرْسُمُ', full: 'هُوَ يَرْسُمُ', ans: 'huwa' },
+            { text: 'يَقْرَأُ', full: 'هُوَ يَقْرَأُ', ans: 'huwa' },
+            { text: 'يَلْعَبُ', full: 'هُوَ يَلْعَبُ', ans: 'huwa' },
+            { text: 'يَسْمَعُ', full: 'هُوَ يَسْمَعُ', ans: 'huwa' },
+            { text: 'يَفْهَمُ', full: 'هُوَ يَفْهَمُ', ans: 'huwa' },
+            { text: 'يَدْرُسُ', full: 'هُوَ يَدْرُسُ', ans: 'huwa' },
+            { text: 'تَكْتُبُ', full: 'هِيَ تَكْتُبُ', ans: 'hiya' },
+            { text: 'تَرْسُمُ', full: 'هِيَ تَرْسُمُ', ans: 'hiya' },
+            { text: 'تَقْرَأُ', full: 'هِيَ تَقْرَأُ', ans: 'hiya' },
+            { text: 'تَلْعَبُ', full: 'هِيَ تَلْعَبُ', ans: 'hiya' },
+            { text: 'تَسْمَعُ', full: 'هِيَ تَسْمَعُ', ans: 'hiya' },
+            { text: 'تَفْهَمُ', full: 'هِيَ تَفْهَمُ', ans: 'hiya' },
+            { text: 'تَدْرُسُ', full: 'هِيَ تَدْرُسُ', ans: 'hiya' }
+          ]
+        }
+      };
+
+      // Audio
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(f1, f2, dur, type, vol) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(f1, now);
+        if (f2) osc.frequency.exponentialRampToValueAtTime(f2, now + dur);
+        gain.gain.setValueAtTime(vol || 0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      function playGood(s) {
+        const b = Math.min(s * 30, 180);
+        playTone(500 + b, 880 + b, 0.12, 'triangle', 0.16);
+        setTimeout(() => playTone(720 + b, 1100 + b, 0.1, 'sine', 0.1), 50);
+      }
+
+      function playBad() {
+        playTone(190, 95, 0.25, 'sawtooth', 0.15);
+      }
+
+      function playWin() {
+        [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, f * 1.02, 0.18, 'triangle', 0.15), i * 105));
+      }
+
+      function playLose() {
+        [290, 230, 170].forEach((f, i) => setTimeout(() => playTone(f, f * 0.9, 0.22, 'sawtooth', 0.12), i * 130));
+      }
+
+      // State
+      let currentMode = 'ta';
+      let isPlaying = false;
+      let inputLocked = false;
+      let score = 0;
+      let hearts = MAX_HEARTS;
+      let timeLeft = ROUND_SECONDS;
+      let streak = 0;
+      let cardY = 12;
+      let speed = 58;
+      let activeItem = null;
+      let deck = [];
+      let mistakes = [];
+      let lastTime = 0;
+      let rafId = null;
+      let secTimer = null;
+
+      function getBest(mode) {
+        try {
+          return parseInt(localStorage.getItem('zad_ar_sort_best_' + mode) || '0', 10) || 0;
+        } catch (e) {
+          return 0;
+        }
+      }
+
+      function setBest(mode, val) {
+        try {
+          const prev = getBest(mode);
+          if (val > prev) {
+            localStorage.setItem('zad_ar_sort_best_' + mode, String(val));
+            return val;
+          }
+          return prev;
+        } catch (e) {
+          return val;
+        }
+      }
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function renderCrates() {
+        const mode = MODES[currentMode];
+        cratesArea.className = 'crates-area ' + mode.colsClass;
+        cratesArea.innerHTML = '';
+        mode.crates.forEach((c) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `crate-btn ${c.cls}`;
+          btn.dataset.id = c.id;
+          btn.innerHTML = `
+            <span class="crate-badge">${c.badge}</span>
+            <span class="crate-label">${c.label}</span>
+            <span class="crate-sub">${c.sub}</span>
+          `;
+          btn.addEventListener('click', () => handleChoice(c.id));
+          cratesArea.appendChild(btn);
+        });
+      }
+
+      function updateHUD() {
+        scoreText.textContent = `${score} / ${GOAL_SCORE}`;
+        timerText.textContent = String(timeLeft);
+        timerPill.classList.toggle('urgent', timeLeft <= 10 && isPlaying);
+        heartsText.textContent = '❤️'.repeat(Math.max(0, hearts)) + '🖤'.repeat(Math.max(0, MAX_HEARTS - hearts));
+        progressBar.style.width = Math.min(100, Math.round((score / GOAL_SCORE) * 100)) + '%';
+        modeChip.textContent = MODES[currentMode].title;
+        if (streak >= 3) {
+          streakChip.textContent = `🔥 سلسلة ×${streak}`;
+          streakChip.classList.add('show');
+        } else {
+          streakChip.classList.remove('show');
+        }
+      }
+
+      function spawnFeedback(msg, color) {
+        const el = document.createElement('div');
+        el.className = 'feedback-pop';
+        el.style.color = color;
+        el.textContent = msg;
+        arena.appendChild(el);
+        setTimeout(() => el.remove(), 750);
+      }
+
+      function nextCard() {
+        if (!isPlaying) return;
+        const mode = MODES[currentMode];
+        if (deck.length === 0) {
+          deck = shuffle(mode.items);
+        }
+        activeItem = deck.pop();
+        cardY = 14;
+        inputLocked = false;
+
+        wordCard.className = 'word-card';
+        wordCard.style.display = 'block';
+        wordCard.style.top = cardY + 'px';
+
+        if (activeItem.isTa) {
+          wordText.innerHTML = `${activeItem.stem}<span class="blank-slot">؟</span>`;
+        } else {
+          wordText.textContent = activeItem.text;
+        }
+        wordHint.textContent = mode.hint;
+      }
+
+      function handleWrong(reason) {
+        streak = 0;
+        hearts -= 1;
+        playBad();
+        wordCard.classList.add('wrong-flash');
+        arena.classList.remove('shake');
+        void arena.offsetWidth;
+        arena.classList.add('shake');
+
+        if (activeItem && mistakes.length < 4 && !mistakes.includes(activeItem.full)) {
+          mistakes.push(activeItem.full);
+        }
+
+        spawnFeedback(reason || `الصواب: ${activeItem.full}`, '#dc2626');
+        updateHUD();
+
+        if (hearts <= 0) {
+          endGame(false);
+        } else {
+          setTimeout(() => nextCard(), 480);
+        }
+      }
+
+      function handleChoice(chosenId) {
+        if (!isPlaying || inputLocked || !activeItem) return;
+        ensureAudio();
+        inputLocked = true;
+
+        if (chosenId === activeItem.ans) {
+          streak += 1;
+          const bonus = streak >= 3 ? 5 : 0;
+          score += 10 + bonus;
+          speed = Math.min(138, 54 + score * 0.58);
+          playGood(streak);
+          wordCard.classList.add('correct-flash');
+          if (activeItem.isTa) {
+            wordText.textContent = activeItem.full;
+          }
+          spawnFeedback(bonus ? `+${10 + bonus} ممتاز! 🔥` : '+10 أحسنت! ⭐', '#059669');
+          updateHUD();
+
+          if (score >= GOAL_SCORE) {
+            endGame(true);
+          } else {
+            setTimeout(() => nextCard(), 280);
+          }
+        } else {
+          handleWrong(`خطأ! الصواب: ${activeItem.full}`);
+        }
+      }
+
+      function loop(now) {
+        if (!isPlaying) {
+          rafId = null;
+          return;
+        }
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (!inputLocked && activeItem) {
+          cardY += speed * dt;
+          wordCard.style.top = cardY + 'px';
+
+          const maxY = arena.clientHeight - wordCard.offsetHeight - 12;
+          if (cardY >= maxY) {
+            inputLocked = true;
+            handleWrong(`انتهى الوقت! ${activeItem.full}`);
+          }
+        }
+
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function startGame() {
+        ensureAudio();
+        if (rafId) cancelAnimationFrame(rafId);
+        if (secTimer) clearInterval(secTimer);
+
+        score = 0;
+        hearts = MAX_HEARTS;
+        timeLeft = ROUND_SECONDS;
+        streak = 0;
+        speed = 54;
+        mistakes = [];
+        deck = shuffle(MODES[currentMode].items);
+        isPlaying = true;
+
+        renderCrates();
+        updateHUD();
+        startOverlay.classList.add('hidden');
+        endOverlay.classList.add('hidden');
+
+        nextCard();
+
+        secTimer = setInterval(() => {
+          if (!isPlaying) return;
+          timeLeft -= 1;
+          updateHUD();
+          if (timeLeft <= 0) {
+            endGame(score >= GOAL_SCORE);
+          }
+        }, 1000);
+
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function endGame(won) {
+        isPlaying = false;
+        inputLocked = true;
+        if (secTimer) {
+          clearInterval(secTimer);
+          secTimer = null;
+        }
+        const best = setBest(currentMode, score);
+        finalScoreEl.textContent = String(score);
+        bestScoreEl.textContent = String(best);
+        endSubtitle.textContent = MODES[currentMode].title;
+
+        if (mistakes.length > 0) {
+          mistakesBox.classList.remove('hidden');
+          mistakesBox.textContent = 'تذكّر: ' + mistakes.join(' • ');
+        } else {
+          mistakesBox.classList.add('hidden');
+        }
+
+        if (won || score >= GOAL_SCORE) {
+          endTitle.textContent = 'بطل العربية! 🏆';
+          endStars.textContent = '⭐⭐⭐';
+          playWin();
+        } else if (score >= 50) {
+          endTitle.textContent = 'أداء رائع، قريب من الفوز! 👏';
+          endStars.textContent = '⭐⭐☆';
+          playLose();
+        } else {
+          endTitle.textContent = 'حاول مرة أخرى يا بطل! 💪';
+          endStars.textContent = '⭐☆☆';
+          playLose();
+        }
+
+        setTimeout(() => {
+          endOverlay.classList.remove('hidden');
+        }, 380);
+      }
+
+      // Keyboard support (Left/Right/Up/Down arrows map to crates)
+      window.addEventListener('keydown', (e) => {
+        if (!isPlaying || inputLocked) return;
+        const crates = MODES[currentMode].crates;
+        if (e.key === 'ArrowRight' && crates[0]) handleChoice(crates[0].id);
+        if (e.key === 'ArrowLeft' && crates[1]) handleChoice(crates[1].id);
+        if (e.key === 'ArrowDown' && crates[2]) handleChoice(crates[2].id);
+        if (e.key === 'ArrowUp' && crates[3]) handleChoice(crates[3].id);
+      });
+
+      // Swipe support on card for 2-crate mode
+      let startX = null;
+      wordCard.addEventListener('pointerdown', (e) => {
+        startX = e.clientX;
+      });
+      wordCard.addEventListener('pointerup', (e) => {
+        if (startX === null || !isPlaying || inputLocked) return;
+        const dx = e.clientX - startX;
+        startX = null;
+        const crates = MODES[currentMode].crates;
+        if (Math.abs(dx) > 45 && crates.length === 2) {
+          // RTL: right swipe -> first crate, left swipe -> second crate
+          handleChoice(dx > 0 ? crates[0].id : crates[1].id);
+        }
+      });
+
+      soundBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+        if (soundEnabled) ensureAudio();
+      });
+
+      modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          modeButtons.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentMode = btn.dataset.mode;
+          renderCrates();
+          updateHUD();
+        });
+      });
+
+      startBtn.addEventListener('click', startGame);
+      replayBtn.addEventListener('click', startGame);
+      changeModeBtn.addEventListener('click', () => {
+        endOverlay.classList.add('hidden');
+        startOverlay.classList.remove('hidden');
+      });
+
+      // Init preview
+      renderCrates();
+      updateHUD();
+    })();
+  </script>
+</body>
+</html>
